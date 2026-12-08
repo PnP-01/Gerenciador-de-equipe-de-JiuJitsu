@@ -1,13 +1,16 @@
 import { z } from "zod";
 
 const role = z.enum(["ADMIN", "PROFESSOR", "ALUNO"], { errorMap: () => ({ message: "Perfil inválido" }) });
+const staffRole = z.enum(["ADMIN", "PROFESSOR"], {
+  errorMap: () => ({ message: "Alunos recebem acesso pelo cadastro do aluno" }),
+});
 const password = z.string().min(8, "A senha precisa ter ao menos 8 caracteres").max(72, "Senha muito longa");
 
 export const createUserSchema = z.object({
   name: z.string().trim().min(2, "Informe o nome"),
   email: z.string().trim().toLowerCase().email("E-mail inválido"),
   password,
-  role,
+  role: staffRole,
 });
 
 export const updateUserSchema = z.object({

@@ -5,6 +5,10 @@ import { ProtectedRoute } from "./routes/ProtectedRoute";
 import Account from "./pages/Account";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
+import MyProfile from "./pages/students/MyProfile";
+import StudentForm from "./pages/students/StudentForm";
+import StudentList from "./pages/students/StudentList";
+import StudentProfile from "./pages/students/StudentProfile";
 import Users from "./pages/Users";
 
 export default function App() {
@@ -30,17 +34,14 @@ export default function App() {
           />
 
           <Route element={<ProtectedRoute roles={["ALUNO"]} />}>
-            <Route
-              path="meu-perfil"
-              element={<ComingSoon title="Meu perfil" stage={2} what="Seus dados, faixa atual e solicitações de alteração." />}
-            />
+            <Route path="meu-perfil" element={<MyProfile />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={["ADMIN", "PROFESSOR"]} />}>
-            <Route
-              path="alunos"
-              element={<ComingSoon title="Alunos" stage={2} what="Cadastro, listagem, edição e perfil individual dos alunos." />}
-            />
+            <Route path="alunos" element={<StudentList />} />
+            <Route path="alunos/novo" element={<StudentForm />} />
+            <Route path="alunos/:id" element={<StudentProfile />} />
+            <Route path="alunos/:id/editar" element={<StudentForm />} />
             <Route
               path="planilhas"
               element={<ComingSoon title="Importar e exportar" stage={6} what="Importação com prévia e exportação em Excel e CSV." />}

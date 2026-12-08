@@ -138,7 +138,7 @@ export default function Users() {
             <div>
               <label htmlFor="u-role" className="label">Perfil</label>
               <select id="u-role" className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
-                {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
+                {(Object.keys(ROLE_LABEL) as Role[]).filter((r) => form.id || r !== "ALUNO").map((r) => (
                   <option key={r} value={r}>{ROLE_LABEL[r]}</option>
                 ))}
               </select>

@@ -2,7 +2,7 @@
 
 Monorepo com `backend` (Node + Express + Prisma + PostgreSQL) e `frontend` (React + TypeScript + Tailwind).
 
-**Estado atual:** Etapas 0 e 1 (estrutura, banco, login e permissões por perfil, gestão de usuários).
+**Estado atual:** Etapas 0 a 2 (estrutura, banco, login e permissões, gestão de usuários, cadastro de alunos e perfil individual).
 Os demais módulos aparecem no menu como "Será entregue na Etapa N".
 
 ## Requisitos
@@ -51,6 +51,18 @@ Se o `db:migrate` pedir um nome para a migração, use `init`.
 4. Com o professor logado, abra http://localhost:5173/usuarios: você é levado de volta ao início.
 5. Com o professor logado, `GET http://localhost:3333/api/users` retorna 403.
 6. Desative o professor como administrador: a sessão dele deixa de valer na próxima requisição.
+
+## Como testar a Etapa 2
+
+A Etapa 2 não muda o banco nem as dependências: não precisa de nova migração nem de `npm install`.
+
+1. Entre como administrador, abra **Alunos** e clique em **Novo aluno**.
+2. Cadastre um aluno marcando **Criar acesso ao sistema** (e-mail e senha).
+3. Tente cadastrar o mesmo nome com a mesma data de nascimento, ou o mesmo CPF: o sistema recusa.
+4. Use a busca e os filtros de situação e faixa na listagem.
+5. Abra o perfil, edite um dado e confira que a alteração foi salva.
+6. Saia e entre como o aluno: o menu mostra **Meu perfil**, sem observações internas, e abrir `/alunos` leva de volta ao início.
+7. Entre como professor: ele edita alunos, mas o botão **Excluir** não aparece (somente o administrador exclui).
 
 ## Estrutura
 

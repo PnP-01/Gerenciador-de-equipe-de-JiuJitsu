@@ -34,3 +34,11 @@ export function errorText(err: unknown): string {
   }
   return "Não foi possível conectar ao servidor.";
 }
+
+// Erros por campo (ex.: { fullName: "Informe o nome completo" }) para mostrar abaixo de cada input.
+export function fieldErrors(err: unknown): Record<string, string> {
+  if (err instanceof ApiError && err.issues) {
+    return Object.fromEntries(err.issues.map((i) => [i.field, i.message]));
+  }
+  return {};
+}
