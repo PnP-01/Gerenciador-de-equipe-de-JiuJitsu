@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  PROFESSOR
+  ALUNO
+}
+
+enum StudentStatus {
+  ATIVO
+  INATIVO
+  AFASTADO
+}
+
+enum Belt {
+  BRANCA
+  CINZA
+  AMARELA
+  LARANJA
+  VERDE
+  AZUL
+  ROXA
+  MARROM
+  PRETA
+}
+
+enum AgeCategory {
+  INFANTIL
+  ADULTO
+}
+
+enum AttendanceStatus {
+  PRESENTE
+  FALTA
+}
+
+// "Atrasado" não é gravado: é calculado (PENDENTE com vencimento no passado).
+enum PaymentStatus {
+  PENDENTE
+  PAGO
+}
+
+enum RequestStatus {
+  PENDENTE
+  APROVADA
+  REJEITADA
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  student             Student?
+  registeredGraduations GraduationHistory[]
+  createdSessions     ClassSession[]
+  reviewedRequests    ChangeRequest[]
+  auditLogs           AuditLog[]
+}
+
+model Student {
+  id               String        @id @default(cuid())
+  userId           String?       @unique
+  user             User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName         String
+  birthDate        DateTime
+  cpf              String?       @unique
+  phone            String?
+  whatsapp         String?
+  email            String?
+  joinedAt         DateTime
+  belt             Belt          @default(BRANCA)
+  degrees          Int           @default(0)
+  lastGraduationAt DateTime?
+  status           StudentStatus @default(ATIVO)
+  notes            String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  graduations   GraduationHistory[]
+  attendances   Attendance[]
+  payments      Payment[]
+  changeRequests ChangeRequest[]
+}
+
+model GraduationCriteria {
+  id             String      @id @default(cuid())
+  belt           Belt
+  category       AgeCategory
+  minAttendances Int
+  minMonths      Int
+
+  @@unique([belt, category])
+}
+
+model GraduationHistory {
+  id             String   @id @default(cuid())
+  studentId      String
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  fromBelt       Belt?
+  toBelt         Belt
+  fromDegrees    Int      @default(0)
+  toDegrees      Int      @default(0)
+  date           DateTime
+  notes          String?
+  registeredById String
+  registeredBy   User     @relation(fields: [registeredById], references: [id])
+  createdAt      DateTime @default(now())
+}
+
+model ClassSession {
+  id          String       @id @default(cuid())
+  date        DateTime
+  startTime   String
+  className   String?
+  category    AgeCategory?
+  createdById String
+  createdBy   User         @relation(fields: [createdById], references: [id])
+  createdAt   DateTime     @default(now())
+
+  attendances Attendance[]
+}
+
+model Attendance {
+  id        String           @id @default(cuid())
+  sessionId String
+  session   ClassSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId String
+  student   Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status    AttendanceStatus
+
+  @@unique([sessionId, studentId])
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  studentId      String
+  student        Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  referenceMonth String // formato AAAA-MM
+  amount         Decimal       @db.Decimal(10, 2)
+  dueDate        DateTime
+  paidAt         DateTime?
+  status         PaymentStatus @default(PENDENTE)
+  notes          String?
+  createdAt      DateTime      @default(now())
+
+  @@unique([studentId, referenceMonth])
+}
+
+model ChangeRequest {
+  id           String        @id @default(cuid())
+  studentId    String
+  student      Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  field        String
+  oldValue     String?
+  newValue     String
+  status       RequestStatus @default(PENDENTE)
+  requestedAt  DateTime      @default(now())
+  reviewedById String?
+  reviewedBy   User?         @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}

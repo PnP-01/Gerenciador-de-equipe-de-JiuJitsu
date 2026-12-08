@@ -1,0 +1,11 @@
+import { z } from "zod";
+
+export const loginSchema = z.object({
+  email: z.string({ required_error: "Informe o e-mail" }).trim().toLowerCase().email("E-mail inválido"),
+  password: z.string({ required_error: "Informe a senha" }).min(1, "Informe a senha"),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Informe a senha atual"),
+  newPassword: z.string().min(8, "A nova senha precisa ter ao menos 8 caracteres").max(72, "Senha muito longa"),
+});
