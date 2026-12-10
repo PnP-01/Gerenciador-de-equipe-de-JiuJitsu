@@ -135,7 +135,7 @@ export default function StudentList() {
                 </td>
                 <td className="px-4 py-3">{s.age}</td>
                 <td className="px-4 py-3">
-                  <BeltBadge belt={s.belt} degrees={s.degrees} />
+                  <BeltBadge belt={s.belt} degrees={s.degrees} stripe={s.beltStripe} />
                 </td>
                 <td className="px-4 py-3">{s.phone ?? "—"}</td>
                 <td className="px-4 py-3">

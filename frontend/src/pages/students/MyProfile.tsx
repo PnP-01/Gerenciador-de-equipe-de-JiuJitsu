@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, errorText } from "../../api/client";
 import type { Student } from "../../api/types";
 import { StudentDetails } from "../../components/StudentDetails";
@@ -21,8 +22,9 @@ export default function MyProfile() {
         <div className="mt-6 space-y-6">
           <StudentDetails student={student} />
           <div className="rounded-lg border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
-            Sua frequência, mensalidades e o progresso para a próxima graduação aparecem aqui nas próximas etapas.
-            Para corrigir algum dado do cadastro, fale com seu professor.
+            Veja sua <Link to="/frequencia" className="font-semibold underline">frequência</Link> e seu{" "}
+            <Link to="/graduacoes" className="font-semibold underline">progresso de graduação</Link> e suas{" "}
+            <Link to="/financeiro" className="font-semibold underline">mensalidades</Link>. Para corrigir algum dado do cadastro, fale com seu professor.
           </div>
         </div>
       )}

@@ -1,7 +1,17 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, errorText, fieldErrors } from "../../api/client";
-import { BELT_LABEL, STATUS_LABEL, type Belt, type Student, type StudentStatus } from "../../api/types";
+import {
+  BELT_LABEL,
+  maxDegrees,
+  STATUS_LABEL,
+  STRIPE_LABEL,
+  STRIPED_BELTS,
+  type Belt,
+  type Student,
+  type StudentStatus,
+  type Stripe,
+} from "../../api/types";
 import { Field } from "../../components/Field";
 import { formatCpf, todayIso } from "../../utils/format";
 
@@ -14,13 +24,13 @@ interface FormState {
   email: string;
   joinedAt: string;
   belt: Belt;
+  beltStripe: Stripe;
   degrees: string;
   lastGraduationAt: string;
   status: StudentStatus;
   notes: string;
   createAccess: boolean;
   accessEmail: string;
-  accessPassword: string;
 }
 
 const EMPTY: FormState = {
@@ -32,13 +42,13 @@ const EMPTY: FormState = {
   email: "",
   joinedAt: todayIso(),
   belt: "BRANCA",
+  beltStripe: "NENHUMA",
   degrees: "0",
   lastGraduationAt: "",
   status: "ATIVO",
   notes: "",
   createAccess: false,
   accessEmail: "",
-  accessPassword: "",
 };
 
 const blankToNull = (s: string) => (s.trim() === "" ? null : s.trim());
@@ -67,6 +77,7 @@ export default function StudentForm() {
           email: s.email ?? "",
           joinedAt: s.joinedAt,
           belt: s.belt,
+          beltStripe: s.beltStripe,
           degrees: String(s.degrees),
           lastGraduationAt: s.lastGraduationAt ?? "",
           status: s.status,
@@ -93,13 +104,14 @@ export default function StudentForm() {
       whatsapp: blankToNull(form.whatsapp),
       email: blankToNull(form.email),
       joinedAt: form.joinedAt,
-      belt: form.belt,
-      degrees: Number(form.degrees),
-      lastGraduationAt: blankToNull(form.lastGraduationAt),
+      // Na edição, faixa e graus só mudam pelo módulo de Graduações.
+      ...(!editing
+        ? { belt: form.belt, beltStripe: form.beltStripe, degrees: Number(form.degrees), lastGraduationAt: blankToNull(form.lastGraduationAt) }
+        : {}),
       status: form.status,
       notes: blankToNull(form.notes),
       ...(!editing && form.createAccess
-        ? { access: { email: form.accessEmail || form.email, password: form.accessPassword } }
+        ? { access: { email: form.accessEmail || form.email } }
         : {}),
     };
 
@@ -160,8 +172,18 @@ export default function StudentForm() {
               ))}
             </select>
           </Field>
+          {!editing ? (
+            <>
           <Field label="Faixa atual" htmlFor="belt" error={errors.belt}>
-            <select id="belt" className="input" value={form.belt} onChange={(e) => set("belt", e.target.value as Belt)}>
+            <select id="belt" className="input" value={form.belt} onChange={(e) => {
+                const b = e.target.value as Belt;
+                setForm((f) => ({
+                  ...f,
+                  belt: b,
+                  beltStripe: STRIPED_BELTS.includes(b) ? f.beltStripe : "NENHUMA",
+                  degrees: String(Math.min(Number(f.degrees), maxDegrees(b))),
+                }));
+              }}>
               {(Object.keys(BELT_LABEL) as Belt[]).map((b) => (
                 <option key={b} value={b}>
                   {BELT_LABEL[b]}
@@ -169,9 +191,20 @@ export default function StudentForm() {
               ))}
             </select>
           </Field>
+          {STRIPED_BELTS.includes(form.belt) && (
+            <Field label="Listra" htmlFor="beltStripe" error={errors.beltStripe}>
+              <select id="beltStripe" className="input" value={form.beltStripe} onChange={(e) => set("beltStripe", e.target.value as Stripe)}>
+                {(Object.keys(STRIPE_LABEL) as Stripe[]).map((s) => (
+                  <option key={s} value={s}>
+                    {STRIPE_LABEL[s]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label="Graus" htmlFor="degrees" error={errors.degrees}>
             <select id="degrees" className="input" value={form.degrees} onChange={(e) => set("degrees", e.target.value)}>
-              {[0, 1, 2, 3, 4].map((n) => (
+              {Array.from({ length: maxDegrees(form.belt) + 1 }, (_, n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>
@@ -181,6 +214,12 @@ export default function StudentForm() {
           <Field label="Data da última graduação" htmlFor="lastGraduationAt" error={errors.lastGraduationAt} hint="Deixe em branco se não souber.">
             <input id="lastGraduationAt" type="date" className="input" value={form.lastGraduationAt} onChange={(e) => set("lastGraduationAt", e.target.value)} />
           </Field>
+            </>
+          ) : (
+            <p className="rounded-md bg-neutral-50 p-3 text-sm text-neutral-600 sm:col-span-2">
+              Faixa e graus são alterados em <Link to={`/graduacoes/${id}`} className="font-semibold underline">Graduações</Link>, para ficarem no histórico.
+            </p>
+          )}
           <Field label="Observações" htmlFor="notes" error={errors.notes} className="sm:col-span-2" hint="Visível somente para a equipe.">
             <textarea id="notes" rows={3} className="input" value={form.notes} onChange={(e) => set("notes", e.target.value)} />
           </Field>
@@ -197,9 +236,9 @@ export default function StudentForm() {
                 <Field label="E-mail de acesso" htmlFor="accessEmail" error={errors["access.email"]} hint="Se vazio, usa o e-mail do cadastro.">
                   <input id="accessEmail" type="email" className="input" value={form.accessEmail} onChange={(e) => set("accessEmail", e.target.value)} />
                 </Field>
-                <Field label="Senha inicial" htmlFor="accessPassword" error={errors["access.password"]} hint="Mínimo de 8 caracteres.">
-                  <input id="accessPassword" type="password" autoComplete="new-password" className="input" value={form.accessPassword} onChange={(e) => set("accessPassword", e.target.value)} />
-                </Field>
+                <p className="self-end text-xs text-neutral-500">
+                  A senha inicial é o nome completo do aluno, como cadastrado. Ele precisará trocá-la no primeiro acesso.
+                </p>
               </div>
             )}
           </div>

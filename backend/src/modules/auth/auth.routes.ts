@@ -1,7 +1,7 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { env } from "../../config/env";
-import { authenticate, COOKIE_NAME } from "../../middlewares/auth";
+import { authenticateAllowingPasswordChange, COOKIE_NAME } from "../../middlewares/auth";
 import { validate } from "../../middlewares/validate";
 import { changePasswordSchema, loginSchema } from "./auth.schema";
 import * as service from "./auth.service";
@@ -34,11 +34,11 @@ router.post("/logout", (_req, res) => {
   res.status(204).end();
 });
 
-router.get("/me", authenticate, (req, res) => {
+router.get("/me", authenticateAllowingPasswordChange, (req, res) => {
   res.json({ user: req.user });
 });
 
-router.post("/change-password", authenticate, validate(changePasswordSchema), async (req, res) => {
+router.post("/change-password", authenticateAllowingPasswordChange, validate(changePasswordSchema), async (req, res) => {
   await service.changePassword(req.user!.id, req.body.currentPassword, req.body.newPassword);
   res.status(204).end();
 });

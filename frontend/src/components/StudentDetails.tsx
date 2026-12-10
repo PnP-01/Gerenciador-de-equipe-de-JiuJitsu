@@ -27,7 +27,7 @@ export function StudentDetails({ student: s }: { student: Student }) {
         <Item label="E-mail">{s.email}</Item>
         <Item label="Entrada na equipe">{formatDate(s.joinedAt)}</Item>
         <Item label="Graduação atual">
-          <BeltBadge belt={s.belt} degrees={s.degrees} />
+          <BeltBadge belt={s.belt} degrees={s.degrees} stripe={s.beltStripe} />
         </Item>
         <Item label="Última graduação">{formatDate(s.lastGraduationAt)}</Item>
         {s.notes !== undefined && (

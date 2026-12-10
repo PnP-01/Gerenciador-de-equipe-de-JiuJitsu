@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, errorText, fieldErrors } from "../../api/client";
 import type { Student } from "../../api/types";
+import { Avatar } from "../../components/Avatar";
 import { Field } from "../../components/Field";
 import { StudentDetails } from "../../components/StudentDetails";
 import { useAuth } from "../../contexts/AuthContext";
@@ -13,7 +14,6 @@ export default function StudentProfile() {
   const [student, setStudent] = useState<Student | null>(null);
   const [error, setError] = useState("");
   const [accessEmail, setAccessEmail] = useState("");
-  const [accessPassword, setAccessPassword] = useState("");
   const [accessErrors, setAccessErrors] = useState<Record<string, string>>({});
   const [accessError, setAccessError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -44,8 +44,7 @@ export default function StudentProfile() {
     setAccessError("");
     setAccessErrors({});
     try {
-      setStudent(await api<Student>(`/students/${id}/access`, { method: "POST", body: { email: accessEmail, password: accessPassword } }));
-      setAccessPassword("");
+      setStudent(await api<Student>(`/students/${id}/access`, { method: "POST", body: { email: accessEmail } }));
     } catch (err) {
       setAccessErrors(fieldErrors(err));
       setAccessError(errorText(err));
@@ -68,7 +67,10 @@ export default function StudentProfile() {
     <section>
       <Link to="/alunos" className="text-sm text-neutral-600 hover:underline">← Alunos</Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">{student.fullName}</h1>
+        <div className="flex items-center gap-3">
+          <Avatar url={student.photoUrl} name={student.fullName} size={56} />
+          <h1 className="text-2xl font-extrabold tracking-tight">{student.fullName}</h1>
+        </div>
         <div className="flex gap-2">
           <Link to={`/alunos/${student.id}/editar`} className="btn-secondary">Editar</Link>
           {user?.role === "ADMIN" && <button className="btn-danger" onClick={remove}>Excluir</button>}
@@ -90,9 +92,9 @@ export default function StudentProfile() {
               <Field label="E-mail de acesso" htmlFor="acc-email" error={accessErrors.email}>
                 <input id="acc-email" type="email" className="input" value={accessEmail} onChange={(e) => setAccessEmail(e.target.value)} />
               </Field>
-              <Field label="Senha inicial" htmlFor="acc-pass" error={accessErrors.password} hint="Mínimo de 8 caracteres.">
-                <input id="acc-pass" type="password" autoComplete="new-password" className="input" value={accessPassword} onChange={(e) => setAccessPassword(e.target.value)} />
-              </Field>
+              <p className="self-end text-xs text-neutral-500">
+                A senha inicial é o nome completo do aluno, como cadastrado. Ele precisará trocá-la no primeiro acesso.
+              </p>
               {accessError && Object.keys(accessErrors).length === 0 && (
                 <p role="alert" className="text-sm font-medium text-brand-red sm:col-span-2">{accessError}</p>
               )}
@@ -103,8 +105,20 @@ export default function StudentProfile() {
           )}
         </div>
 
-        <div className="rounded-lg border border-dashed border-neutral-300 bg-white p-6 text-sm text-neutral-600">
-          Histórico de graduações (Etapa 3), presenças (Etapa 4) e mensalidades (Etapa 5) deste aluno aparecem aqui.
+        <div className="rounded-lg border border-neutral-200 bg-white p-6">
+          <h2 className="font-bold">Graduação</h2>
+          <p className="mt-1 text-sm text-neutral-600">Progresso, histórico de faixas, registro de nova graduação e certificado.</p>
+          <Link to={`/graduacoes/${student.id}`} className="btn-secondary mt-3">Abrir graduação</Link>
+        </div>
+        <div className="rounded-lg border border-neutral-200 bg-white p-6">
+          <h2 className="font-bold">Frequência</h2>
+          <p className="mt-1 text-sm text-neutral-600">Presenças, faltas e percentual de frequência por período.</p>
+          <Link to={`/frequencia/aluno/${student.id}`} className="btn-secondary mt-3">Ver frequência</Link>
+        </div>
+        <div className="rounded-lg border border-neutral-200 bg-white p-6">
+          <h2 className="font-bold">Mensalidades</h2>
+          <p className="mt-1 text-sm text-neutral-600">Situação de cada mês: pago, pendente ou atrasado.</p>
+          <Link to={`/financeiro/aluno/${student.id}`} className="btn-secondary mt-3">Ver mensalidades</Link>
         </div>
       </div>
     </section>

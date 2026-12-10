@@ -4,9 +4,12 @@ import { prisma } from "../../config/prisma";
 import { AppError } from "../../utils/AppError";
 import { calcAge } from "../../utils/age";
 import { audit } from "../../utils/audit";
+import { photoUrlFor } from "../../utils/photo";
 import type { AccessInput, CreateStudentInput, ListQuery, UpdateStudentInput } from "./students.schema";
 
-const include = { user: { select: { email: true, role: true } } } satisfies Prisma.StudentInclude;
+const include = {
+  user: { select: { email: true, role: true, photo: { select: { updatedAt: true } } } },
+} satisfies Prisma.StudentInclude;
 type StudentRow = Prisma.StudentGetPayload<{ include: typeof include }>;
 
 const isoDate = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
@@ -26,11 +29,13 @@ export function serialize(s: StudentRow, opts: { notes: boolean }) {
     joinedAt: isoDate(s.joinedAt),
     belt: s.belt,
     degrees: s.degrees,
+    beltStripe: s.beltStripe,
     lastGraduationAt: isoDate(s.lastGraduationAt),
     status: s.status,
     ...(opts.notes ? { notes: s.notes } : {}),
     hasAccess: s.userId !== null,
     accessEmail: s.user?.email ?? null,
+    photoUrl: s.userId ? photoUrlFor(s.userId, s.user?.photo) : null,
   };
 }
 
@@ -104,12 +109,28 @@ export async function create(actorId: string, input: CreateStudentInput) {
           data: {
             name: data.fullName,
             email: access.email,
-            passwordHash: await bcrypt.hash(access.password, 12),
+            passwordHash: await bcrypt.hash(data.fullName, 12),
             role: "ALUNO",
+            mustChangePassword: true,
           },
         })
       : null;
-    return tx.student.create({ data: { ...data, userId: user?.id }, include });
+    const created = await tx.student.create({ data: { ...data, userId: user?.id }, include });
+    // Todo aluno começa com um registro no histórico (faixa informada no cadastro).
+    await tx.graduationHistory.create({
+      data: {
+        studentId: created.id,
+        fromBelt: null,
+        toBelt: created.belt,
+        fromDegrees: 0,
+        toDegrees: created.degrees,
+        toStripe: created.beltStripe,
+        date: created.lastGraduationAt ?? created.joinedAt,
+        notes: "Faixa informada no cadastro do aluno",
+        registeredById: actorId,
+      },
+    });
+    return created;
   });
 
   const after = serialize(row, { notes: true });
@@ -154,8 +175,9 @@ export async function createAccess(actorId: string, id: string, access: AccessIn
       data: {
         name: student.fullName,
         email: access.email,
-        passwordHash: await bcrypt.hash(access.password, 12),
+        passwordHash: await bcrypt.hash(student.fullName, 12),
         role: "ALUNO",
+        mustChangePassword: true,
       },
     });
     return tx.student.update({ where: { id }, data: { userId: user.id }, include });

@@ -9,6 +9,8 @@ declare global {
         email: string;
         role: Role;
         studentId: string | null;
+        mustChangePassword: boolean;
+        photoUrl: string | null;
       };
     }
   }

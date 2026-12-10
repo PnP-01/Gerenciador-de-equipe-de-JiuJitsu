@@ -42,3 +42,36 @@ export function fieldErrors(err: unknown): Record<string, string> {
   }
   return {};
 }
+
+// Baixa um PDF protegido por login (o cookie vai junto) e dispara o download no navegador.
+export async function downloadPdf(path: string): Promise<void> {
+  const res = await fetch(`/api${path}`, { credentials: "include" });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new ApiError(res.status, data?.message ?? "Não foi possível gerar o certificado.");
+  }
+  const blob = await res.blob();
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "certificado.pdf";
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+// Envia a foto de perfil (imagem crua) para a API.
+export async function uploadPhoto(blob: Blob): Promise<void> {
+  const res = await fetch("/api/account/photo", {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": blob.type },
+    body: blob,
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new ApiError(res.status, data?.message ?? "Não foi possível enviar a foto.");
+  }
+}

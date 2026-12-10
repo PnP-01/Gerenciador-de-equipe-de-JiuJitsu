@@ -1,13 +1,14 @@
 import { z } from "zod";
+import { beltRuleError } from "../../utils/belts";
 import { isValidCpf } from "../../utils/cpf";
 
 const BELTS = ["BRANCA", "CINZA", "AMARELA", "LARANJA", "VERDE", "AZUL", "ROXA", "MARROM", "PRETA"] as const;
 const STATUSES = ["ATIVO", "INATIVO", "AFASTADO"] as const;
 
 // Campo vazio do formulário vira null (apaga o valor). Campo ausente fica undefined (não altera).
-const emptyToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
+export const emptyToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
 
-const text = (max: number) =>
+export const text = (max: number) =>
   z.preprocess(emptyToNull, z.string().trim().max(max, `Use no máximo ${max} caracteres`).nullish());
 
 const validIso = (s: string) => {
@@ -21,11 +22,11 @@ const isoDate = z
   .refine(validIso, "Data inválida")
   .transform((s) => new Date(`${s}T00:00:00.000Z`));
 
-const birthDate = isoDate
+export const birthDate = isoDate
   .refine((d) => d.getTime() <= Date.now(), "A data de nascimento não pode estar no futuro")
   .refine((d) => d.getUTCFullYear() >= 1900, "Data inválida");
 
-const cpf = z.preprocess(
+export const cpf = z.preprocess(
   emptyToNull,
   z
     .string()
@@ -34,7 +35,7 @@ const cpf = z.preprocess(
     .refine((v) => v == null || isValidCpf(v), "CPF inválido"),
 );
 
-const email = z.preprocess(emptyToNull, z.string().trim().toLowerCase().email("E-mail inválido").nullish());
+export const email = z.preprocess(emptyToNull, z.string().trim().toLowerCase().email("E-mail inválido").nullish());
 
 const shape = {
   fullName: z
@@ -53,8 +54,9 @@ const shape = {
     .number({ invalid_type_error: "Informe os graus" })
     .int("Informe um número inteiro")
     .min(0, "Mínimo de 0 graus")
-    .max(4, "Máximo de 4 graus")
+    .max(6, "Máximo de 6 graus")
     .optional(),
+  beltStripe: z.enum(["NENHUMA", "BRANCA", "PRETA"], { errorMap: () => ({ message: "Listra inválida" }) }).optional(),
   lastGraduationAt: z.preprocess(emptyToNull, isoDate.nullish()),
   status: z.enum(STATUSES, { errorMap: () => ({ message: "Situação inválida" }) }).optional(),
   notes: text(1000),
@@ -62,14 +64,16 @@ const shape = {
 
 export const accessSchema = z.object({
   email: z.string({ required_error: "Informe o e-mail de acesso" }).trim().toLowerCase().email("E-mail de acesso inválido"),
-  password: z
-    .string({ required_error: "Informe a senha" })
-    .min(8, "A senha precisa ter ao menos 8 caracteres")
-    .max(72, "Senha muito longa"),
 });
 
-export const createStudentSchema = z.object({ ...shape, access: accessSchema.optional() });
-export const updateStudentSchema = z.object(shape).partial();
+export const createStudentSchema = z
+  .object({ ...shape, access: accessSchema.optional() })
+  .superRefine((d, ctx) => {
+    const err = beltRuleError(d.belt ?? "BRANCA", d.degrees ?? 0, d.beltStripe ?? "NENHUMA");
+    if (err) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [err.path], message: err.message });
+  });
+// Faixa, graus e data da última graduação só mudam pelo módulo de Graduações (com histórico).
+export const updateStudentSchema = z.object(shape).omit({ belt: true, degrees: true, beltStripe: true, lastGraduationAt: true }).partial();
 
 export const listQuerySchema = z.object({
   search: z.string().trim().optional(),

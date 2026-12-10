@@ -4,7 +4,12 @@ import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env";
 import { errorHandler, notFound } from "./middlewares/errorHandler";
+import accountRoutes from "./modules/account/account.routes";
+import approvalsRoutes from "./modules/approvals/approvals.routes";
+import attendanceRoutes from "./modules/attendance/attendance.routes";
 import authRoutes from "./modules/auth/auth.routes";
+import graduationsRoutes from "./modules/graduations/graduations.routes";
+import paymentsRoutes from "./modules/payments/payments.routes";
 import studentsRoutes from "./modules/students/students.routes";
 import usersRoutes from "./modules/users/users.routes";
 
@@ -20,6 +25,11 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/account", accountRoutes);
+app.use("/api/approvals", approvalsRoutes);
+app.use("/api/attendance", attendanceRoutes);
+app.use("/api/graduations", graduationsRoutes);
+app.use("/api/payments", paymentsRoutes);
 app.use("/api/students", studentsRoutes);
 app.use("/api/users", usersRoutes);
 

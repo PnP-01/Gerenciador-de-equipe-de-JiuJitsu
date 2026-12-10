@@ -1,6 +1,6 @@
-import { BELT_LABEL, STATUS_LABEL, type Belt, type StudentStatus } from "../api/types";
+import { beltLabel, STATUS_LABEL, type Belt, type StudentStatus, type Stripe } from "../api/types";
 
-const BELT_STYLE: Record<Belt, { bg: string; fg: string; border: string }> = {
+export const BELT_STYLE: Record<Belt, { bg: string; fg: string; border: string }> = {
   BRANCA: { bg: "#FFFFFF", fg: "#171717", border: "#A3A3A3" },
   CINZA: { bg: "#9CA3AF", fg: "#111827", border: "#6B7280" },
   AMARELA: { bg: "#FACC15", fg: "#422006", border: "#CA8A04" },
@@ -12,11 +12,11 @@ const BELT_STYLE: Record<Belt, { bg: string; fg: string; border: string }> = {
   PRETA: { bg: "#0B0B0C", fg: "#FFFFFF", border: "#0B0B0C" },
 };
 
-export function BeltBadge({ belt, degrees }: { belt: Belt; degrees?: number }) {
+export function BeltBadge({ belt, degrees, stripe }: { belt: Belt; degrees?: number; stripe?: Stripe }) {
   const s = BELT_STYLE[belt];
   return (
     <span className="badge" style={{ backgroundColor: s.bg, color: s.fg, border: `1px solid ${s.border}` }}>
-      {BELT_LABEL[belt]}
+      {beltLabel(belt, stripe)}
       {degrees !== undefined && degrees > 0 ? ` · ${degrees} ${degrees === 1 ? "grau" : "graus"}` : ""}
     </span>
   );

@@ -36,6 +36,13 @@ enum AgeCategory {
   ADULTO
 }
 
+// Listra das faixas infantis coloridas (cinza, amarela, laranja e verde).
+enum Stripe {
+  NENHUMA
+  BRANCA
+  PRETA
+}
+
 enum AttendanceStatus {
   PRESENTE
   FALTA
@@ -60,6 +67,13 @@ model User {
   passwordHash String
   role         Role
   active       Boolean  @default(true)
+  // true quando a senha atual é provisória (ex.: nome completo do aluno): obriga a trocar no primeiro acesso
+  mustChangePassword Boolean @default(false)
+  // dados de contato de administradores e professores (o aluno usa o cadastro de aluno)
+  phone    String?
+  whatsapp String?
+  cpf      String? @unique
+  photo    UserPhoto?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -83,6 +97,7 @@ model Student {
   joinedAt         DateTime
   belt             Belt          @default(BRANCA)
   degrees          Int           @default(0)
+  beltStripe       Stripe        @default(NENHUMA)
   lastGraduationAt DateTime?
   status           StudentStatus @default(ATIVO)
   notes            String?
@@ -113,6 +128,8 @@ model GraduationHistory {
   toBelt         Belt
   fromDegrees    Int      @default(0)
   toDegrees      Int      @default(0)
+  fromStripe     Stripe   @default(NENHUMA)
+  toStripe       Stripe   @default(NENHUMA)
   date           DateTime
   notes          String?
   registeredById String
@@ -185,4 +202,22 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([entity, entityId])
+}
+
+// Configuração financeira da equipe (uma única linha, id = 1).
+// Cada mensalidade guarda o próprio valor, então mudar o valor padrão não altera o histórico.
+model TeamSettings {
+  id         Int      @id @default(1)
+  monthlyFee Decimal  @default(0) @db.Decimal(10, 2)
+  dueDay     Int      @default(10)
+  updatedAt  DateTime @updatedAt
+}
+
+// Foto de perfil, em tabela separada para nunca ser carregada junto com o usuário.
+model UserPhoto {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Bytes
+  mimeType  String
+  updatedAt DateTime @updatedAt
 }

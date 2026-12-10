@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { ROLE_LABEL, type Role } from "../api/types";
+import { api } from "../api/client";
+import { beltLabel, ROLE_LABEL, type Belt, type Role, type Stripe, type Student } from "../api/types";
 import { TEAM_AFFILIATION, TEAM_NAME } from "../config/team";
 import { useAuth } from "../contexts/AuthContext";
+import { Avatar } from "./Avatar";
+import { BeltBar } from "./BeltBar";
 import { Logo } from "./Logo";
 
 const ALL: Role[] = ["ADMIN", "PROFESSOR", "ALUNO"];
@@ -25,6 +28,16 @@ const NAV: { to: string; label: string; roles: Role[] }[] = [
 export function Layout() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [belt, setBelt] = useState<{ belt: Belt; degrees: number; stripe: Stripe } | null>(null);
+
+  // Aluno: mostra a própria faixa e graus no topo.
+  useEffect(() => {
+    if (user?.role !== "ALUNO" || !user.studentId || user.mustChangePassword) return;
+    api<Student>("/students/me")
+      .then((s) => setBelt({ belt: s.belt, degrees: s.degrees, stripe: s.beltStripe }))
+      .catch(() => setBelt(null));
+  }, [user?.role, user?.studentId, user?.mustChangePassword]);
+
   if (!user) return null;
 
   return (
@@ -74,6 +87,16 @@ export function Layout() {
             Menu
           </button>
           <div className="ml-auto flex items-center gap-4">
+            {belt && (
+              <div className="flex items-center gap-2">
+                <BeltBar belt={belt.belt} degrees={belt.degrees} stripe={belt.stripe} width={84} />
+                <span className="hidden text-sm font-semibold sm:inline">
+                  {beltLabel(belt.belt, belt.stripe)}
+                  {belt.degrees > 0 ? ` · ${belt.degrees} ${belt.degrees === 1 ? "grau" : "graus"}` : ""}
+                </span>
+              </div>
+            )}
+            <Avatar url={user.photoUrl} name={user.name} size={36} />
             <div className="text-right leading-tight">
               <p className="text-sm font-semibold">{user.name}</p>
               <p className="text-xs text-neutral-500">{ROLE_LABEL[user.role]}</p>
